@@ -1,0 +1,252 @@
+model,cell_line,sequence,category,outcome,count
+LAP,HEK293T,FLD_2,Entered frame,Correct,181
+LAP,HEK293T,FLD_2,Moving,Correct,8357
+LAP,HEK293T,FLD_2,Moving,Missed link,486
+LAP,HEK293T,FLD_2,Moving,Wrong cell,20
+LAP,HEK293T,FLD_2,New daughter,Correct,98
+LAP,HEK293T,FLD_5,Entered frame,Correct,73
+LAP,HEK293T,FLD_5,Moving,Correct,11335
+LAP,HEK293T,FLD_5,Moving,Missed link,561
+LAP,HEK293T,FLD_5,Moving,Wrong cell,33
+LAP,HEK293T,FLD_5,New daughter,Correct,164
+LAP,HEK293T,FLD_8,Entered frame,Correct,88
+LAP,HEK293T,FLD_8,Moving,Correct,7297
+LAP,HEK293T,FLD_8,Moving,Missed link,443
+LAP,HEK293T,FLD_8,Moving,Wrong cell,69
+LAP,HEK293T,FLD_8,New daughter,Correct,90
+LAP,MCF10A,FLD_102,Entered frame,Correct,83
+LAP,MCF10A,FLD_102,Moving,Correct,12109
+LAP,MCF10A,FLD_102,Moving,Missed link,392
+LAP,MCF10A,FLD_102,Moving,Wrong cell,45
+LAP,MCF10A,FLD_102,New daughter,Correct,220
+LAP,MCF10A,FLD_103,Entered frame,Correct,59
+LAP,MCF10A,FLD_103,Moving,Correct,6076
+LAP,MCF10A,FLD_103,Moving,Missed link,269
+LAP,MCF10A,FLD_103,Moving,Wrong cell,8
+LAP,MCF10A,FLD_103,New daughter,Correct,142
+LAP,MCF10A,FLD_104,Entered frame,Correct,94
+LAP,MCF10A,FLD_104,Moving,Correct,10722
+LAP,MCF10A,FLD_104,Moving,Missed link,428
+LAP,MCF10A,FLD_104,Moving,Wrong cell,19
+LAP,MCF10A,FLD_104,New daughter,Correct,238
+LAP,MDA-MB-231,FLD_1,Entered frame,Correct,99
+LAP,MDA-MB-231,FLD_1,Moving,Correct,7557
+LAP,MDA-MB-231,FLD_1,Moving,Missed link,256
+LAP,MDA-MB-231,FLD_1,Moving,Wrong cell,51
+LAP,MDA-MB-231,FLD_1,New daughter,Correct,36
+LAP,MDA-MB-231,FLD_2,Entered frame,Correct,235
+LAP,MDA-MB-231,FLD_2,Moving,Correct,13368
+LAP,MDA-MB-231,FLD_2,Moving,Missed link,538
+LAP,MDA-MB-231,FLD_2,Moving,Wrong cell,22
+LAP,MDA-MB-231,FLD_2,New daughter,Correct,24
+LAP,MDA-MB-231,FLD_3,Entered frame,Correct,42
+LAP,MDA-MB-231,FLD_3,Moving,Correct,2774
+LAP,MDA-MB-231,FLD_3,Moving,Missed link,106
+LAP,MDA-MB-231,FLD_3,Moving,Wrong cell,18
+LAP,MDA-MB-231,FLD_3,New daughter,Correct,8
+LAP,U87,FLD_1,Entered frame,Correct,160
+LAP,U87,FLD_1,Moving,Correct,7776
+LAP,U87,FLD_1,Moving,Missed link,406
+LAP,U87,FLD_1,Moving,Wrong cell,186
+LAP,U87,FLD_1,New daughter,Correct,58
+LAP,U87,FLD_2,Entered frame,Correct,177
+LAP,U87,FLD_2,Moving,Correct,7272
+LAP,U87,FLD_2,Moving,Missed link,436
+LAP,U87,FLD_2,Moving,Wrong cell,134
+LAP,U87,FLD_2,New daughter,Correct,46
+LAP,U87,FLD_4,Entered frame,Correct,119
+LAP,U87,FLD_4,Moving,Correct,4480
+LAP,U87,FLD_4,Moving,Missed link,257
+LAP,U87,FLD_4,Moving,Wrong cell,73
+LAP,U87,FLD_4,New daughter,Correct,10
+LineageMapper,HEK293T,FLD_2,Entered frame,Correct,159
+LineageMapper,HEK293T,FLD_2,Entered frame,Wrongly joined,22
+LineageMapper,HEK293T,FLD_2,Moving,Correct,7268
+LineageMapper,HEK293T,FLD_2,Moving,False division,20
+LineageMapper,HEK293T,FLD_2,Moving,Missed link,1224
+LineageMapper,HEK293T,FLD_2,Moving,Wrong cell,351
+LineageMapper,HEK293T,FLD_2,New daughter,Correct,87
+LineageMapper,HEK293T,FLD_2,New daughter,Wrongly joined,11
+LineageMapper,HEK293T,FLD_5,Entered frame,Correct,66
+LineageMapper,HEK293T,FLD_5,Entered frame,Wrongly joined,7
+LineageMapper,HEK293T,FLD_5,Moving,Correct,9756
+LineageMapper,HEK293T,FLD_5,Moving,False division,25
+LineageMapper,HEK293T,FLD_5,Moving,Missed link,1583
+LineageMapper,HEK293T,FLD_5,Moving,Wrong cell,565
+LineageMapper,HEK293T,FLD_5,New daughter,Correct,140
+LineageMapper,HEK293T,FLD_5,New daughter,Wrongly joined,24
+LineageMapper,HEK293T,FLD_8,Entered frame,Correct,81
+LineageMapper,HEK293T,FLD_8,Entered frame,Wrongly joined,7
+LineageMapper,HEK293T,FLD_8,Moving,Correct,5733
+LineageMapper,HEK293T,FLD_8,Moving,False division,19
+LineageMapper,HEK293T,FLD_8,Moving,Missed link,1528
+LineageMapper,HEK293T,FLD_8,Moving,Wrong cell,529
+LineageMapper,HEK293T,FLD_8,New daughter,Correct,79
+LineageMapper,HEK293T,FLD_8,New daughter,Wrongly joined,11
+LineageMapper,MCF10A,FLD_102,Entered frame,Correct,72
+LineageMapper,MCF10A,FLD_102,Entered frame,Wrongly joined,11
+LineageMapper,MCF10A,FLD_102,Moving,Correct,11634
+LineageMapper,MCF10A,FLD_102,Moving,False division,28
+LineageMapper,MCF10A,FLD_102,Moving,Missed link,793
+LineageMapper,MCF10A,FLD_102,Moving,Wrong cell,91
+LineageMapper,MCF10A,FLD_102,New daughter,Correct,207
+LineageMapper,MCF10A,FLD_102,New daughter,Wrongly joined,13
+LineageMapper,MCF10A,FLD_103,Entered frame,Correct,57
+LineageMapper,MCF10A,FLD_103,Entered frame,Wrongly joined,2
+LineageMapper,MCF10A,FLD_103,Moving,Correct,5927
+LineageMapper,MCF10A,FLD_103,Moving,False division,11
+LineageMapper,MCF10A,FLD_103,Moving,Missed link,381
+LineageMapper,MCF10A,FLD_103,Moving,Wrong cell,34
+LineageMapper,MCF10A,FLD_103,New daughter,Correct,133
+LineageMapper,MCF10A,FLD_103,New daughter,Wrongly joined,9
+LineageMapper,MCF10A,FLD_104,Entered frame,Correct,84
+LineageMapper,MCF10A,FLD_104,Entered frame,Wrongly joined,10
+LineageMapper,MCF10A,FLD_104,Moving,Correct,10436
+LineageMapper,MCF10A,FLD_104,Moving,False division,19
+LineageMapper,MCF10A,FLD_104,Moving,Missed link,637
+LineageMapper,MCF10A,FLD_104,Moving,Wrong cell,77
+LineageMapper,MCF10A,FLD_104,New daughter,Correct,226
+LineageMapper,MCF10A,FLD_104,New daughter,Wrongly joined,12
+LineageMapper,MDA-MB-231,FLD_1,Entered frame,Correct,89
+LineageMapper,MDA-MB-231,FLD_1,Entered frame,Wrongly joined,10
+LineageMapper,MDA-MB-231,FLD_1,Moving,Correct,7201
+LineageMapper,MDA-MB-231,FLD_1,Moving,False division,14
+LineageMapper,MDA-MB-231,FLD_1,Moving,Missed link,600
+LineageMapper,MDA-MB-231,FLD_1,Moving,Wrong cell,49
+LineageMapper,MDA-MB-231,FLD_1,New daughter,Correct,31
+LineageMapper,MDA-MB-231,FLD_1,New daughter,Wrongly joined,5
+LineageMapper,MDA-MB-231,FLD_2,Entered frame,Correct,208
+LineageMapper,MDA-MB-231,FLD_2,Entered frame,Wrongly joined,27
+LineageMapper,MDA-MB-231,FLD_2,Moving,Correct,13041
+LineageMapper,MDA-MB-231,FLD_2,Moving,False division,31
+LineageMapper,MDA-MB-231,FLD_2,Moving,Missed link,821
+LineageMapper,MDA-MB-231,FLD_2,Moving,Wrong cell,35
+LineageMapper,MDA-MB-231,FLD_2,New daughter,Correct,22
+LineageMapper,MDA-MB-231,FLD_2,New daughter,Wrongly joined,2
+LineageMapper,MDA-MB-231,FLD_3,Entered frame,Correct,40
+LineageMapper,MDA-MB-231,FLD_3,Entered frame,Wrongly joined,2
+LineageMapper,MDA-MB-231,FLD_3,Moving,Correct,2669
+LineageMapper,MDA-MB-231,FLD_3,Moving,False division,5
+LineageMapper,MDA-MB-231,FLD_3,Moving,Missed link,205
+LineageMapper,MDA-MB-231,FLD_3,Moving,Wrong cell,19
+LineageMapper,MDA-MB-231,FLD_3,New daughter,Correct,8
+LineageMapper,U87,FLD_1,Entered frame,Correct,131
+LineageMapper,U87,FLD_1,Entered frame,Wrongly joined,29
+LineageMapper,U87,FLD_1,Moving,Correct,5853
+LineageMapper,U87,FLD_1,Moving,False division,70
+LineageMapper,U87,FLD_1,Moving,Missed link,2029
+LineageMapper,U87,FLD_1,Moving,Wrong cell,416
+LineageMapper,U87,FLD_1,New daughter,Correct,50
+LineageMapper,U87,FLD_1,New daughter,Wrongly joined,8
+LineageMapper,U87,FLD_2,Entered frame,Correct,142
+LineageMapper,U87,FLD_2,Entered frame,Wrongly joined,35
+LineageMapper,U87,FLD_2,Moving,Correct,5408
+LineageMapper,U87,FLD_2,Moving,False division,27
+LineageMapper,U87,FLD_2,Moving,Missed link,1933
+LineageMapper,U87,FLD_2,Moving,Wrong cell,474
+LineageMapper,U87,FLD_2,New daughter,Correct,39
+LineageMapper,U87,FLD_2,New daughter,Wrongly joined,7
+LineageMapper,U87,FLD_4,Entered frame,Correct,107
+LineageMapper,U87,FLD_4,Entered frame,Wrongly joined,12
+LineageMapper,U87,FLD_4,Moving,Correct,3450
+LineageMapper,U87,FLD_4,Moving,False division,8
+LineageMapper,U87,FLD_4,Moving,Missed link,1132
+LineageMapper,U87,FLD_4,Moving,Wrong cell,220
+LineageMapper,U87,FLD_4,New daughter,Correct,7
+LineageMapper,U87,FLD_4,New daughter,Wrongly joined,3
+Trackastra,HEK293T,FLD_2,Entered frame,Correct,69
+Trackastra,HEK293T,FLD_2,Entered frame,Wrongly joined,112
+Trackastra,HEK293T,FLD_2,Moving,Correct,7555
+Trackastra,HEK293T,FLD_2,Moving,False division,244
+Trackastra,HEK293T,FLD_2,Moving,Missed link,465
+Trackastra,HEK293T,FLD_2,Moving,Wrong cell,599
+Trackastra,HEK293T,FLD_2,New daughter,Correct,36
+Trackastra,HEK293T,FLD_2,New daughter,Wrongly joined,62
+Trackastra,HEK293T,FLD_5,Entered frame,Correct,37
+Trackastra,HEK293T,FLD_5,Entered frame,Wrongly joined,36
+Trackastra,HEK293T,FLD_5,Moving,Correct,9903
+Trackastra,HEK293T,FLD_5,Moving,False division,366
+Trackastra,HEK293T,FLD_5,Moving,Missed link,712
+Trackastra,HEK293T,FLD_5,Moving,Wrong cell,948
+Trackastra,HEK293T,FLD_5,New daughter,Correct,51
+Trackastra,HEK293T,FLD_5,New daughter,Wrongly joined,113
+Trackastra,HEK293T,FLD_8,Entered frame,Correct,50
+Trackastra,HEK293T,FLD_8,Entered frame,Wrongly joined,38
+Trackastra,HEK293T,FLD_8,Moving,Correct,6192
+Trackastra,HEK293T,FLD_8,Moving,False division,238
+Trackastra,HEK293T,FLD_8,Moving,Missed link,488
+Trackastra,HEK293T,FLD_8,Moving,Wrong cell,891
+Trackastra,HEK293T,FLD_8,New daughter,Correct,27
+Trackastra,HEK293T,FLD_8,New daughter,Wrongly joined,63
+Trackastra,MCF10A,FLD_102,Entered frame,Correct,63
+Trackastra,MCF10A,FLD_102,Entered frame,Wrongly joined,20
+Trackastra,MCF10A,FLD_102,Moving,Correct,11943
+Trackastra,MCF10A,FLD_102,Moving,False division,104
+Trackastra,MCF10A,FLD_102,Moving,Missed link,344
+Trackastra,MCF10A,FLD_102,Moving,Wrong cell,155
+Trackastra,MCF10A,FLD_102,New daughter,Correct,126
+Trackastra,MCF10A,FLD_102,New daughter,Wrongly joined,94
+Trackastra,MCF10A,FLD_103,Entered frame,Correct,48
+Trackastra,MCF10A,FLD_103,Entered frame,Wrongly joined,11
+Trackastra,MCF10A,FLD_103,Moving,Correct,5994
+Trackastra,MCF10A,FLD_103,Moving,False division,57
+Trackastra,MCF10A,FLD_103,Moving,Missed link,230
+Trackastra,MCF10A,FLD_103,Moving,Wrong cell,72
+Trackastra,MCF10A,FLD_103,New daughter,Correct,103
+Trackastra,MCF10A,FLD_103,New daughter,Wrongly joined,39
+Trackastra,MCF10A,FLD_104,Entered frame,Correct,69
+Trackastra,MCF10A,FLD_104,Entered frame,Wrongly joined,25
+Trackastra,MCF10A,FLD_104,Moving,Correct,10574
+Trackastra,MCF10A,FLD_104,Moving,False division,86
+Trackastra,MCF10A,FLD_104,Moving,Missed link,353
+Trackastra,MCF10A,FLD_104,Moving,Wrong cell,156
+Trackastra,MCF10A,FLD_104,New daughter,Correct,160
+Trackastra,MCF10A,FLD_104,New daughter,Wrongly joined,78
+Trackastra,MDA-MB-231,FLD_1,Entered frame,Correct,71
+Trackastra,MDA-MB-231,FLD_1,Entered frame,Wrongly joined,28
+Trackastra,MDA-MB-231,FLD_1,Moving,Correct,7420
+Trackastra,MDA-MB-231,FLD_1,Moving,False division,62
+Trackastra,MDA-MB-231,FLD_1,Moving,Missed link,190
+Trackastra,MDA-MB-231,FLD_1,Moving,Wrong cell,192
+Trackastra,MDA-MB-231,FLD_1,New daughter,Correct,19
+Trackastra,MDA-MB-231,FLD_1,New daughter,Wrongly joined,17
+Trackastra,MDA-MB-231,FLD_2,Entered frame,Correct,150
+Trackastra,MDA-MB-231,FLD_2,Entered frame,Wrongly joined,85
+Trackastra,MDA-MB-231,FLD_2,Moving,Correct,13350
+Trackastra,MDA-MB-231,FLD_2,Moving,False division,107
+Trackastra,MDA-MB-231,FLD_2,Moving,Missed link,328
+Trackastra,MDA-MB-231,FLD_2,Moving,Wrong cell,143
+Trackastra,MDA-MB-231,FLD_2,New daughter,Correct,13
+Trackastra,MDA-MB-231,FLD_2,New daughter,Wrongly joined,11
+Trackastra,MDA-MB-231,FLD_3,Entered frame,Correct,35
+Trackastra,MDA-MB-231,FLD_3,Entered frame,Wrongly joined,7
+Trackastra,MDA-MB-231,FLD_3,Moving,Correct,2761
+Trackastra,MDA-MB-231,FLD_3,Moving,False division,16
+Trackastra,MDA-MB-231,FLD_3,Moving,Missed link,75
+Trackastra,MDA-MB-231,FLD_3,Moving,Wrong cell,46
+Trackastra,MDA-MB-231,FLD_3,New daughter,Correct,6
+Trackastra,MDA-MB-231,FLD_3,New daughter,Wrongly joined,2
+Trackastra,U87,FLD_1,Entered frame,Correct,71
+Trackastra,U87,FLD_1,Entered frame,Wrongly joined,89
+Trackastra,U87,FLD_1,Moving,Correct,6768
+Trackastra,U87,FLD_1,Moving,False division,274
+Trackastra,U87,FLD_1,Moving,Missed link,472
+Trackastra,U87,FLD_1,Moving,Wrong cell,854
+Trackastra,U87,FLD_1,New daughter,Correct,18
+Trackastra,U87,FLD_1,New daughter,Wrongly joined,40
+Trackastra,U87,FLD_2,Entered frame,Correct,76
+Trackastra,U87,FLD_2,Entered frame,Wrongly joined,101
+Trackastra,U87,FLD_2,Moving,Correct,5945
+Trackastra,U87,FLD_2,Moving,False division,274
+Trackastra,U87,FLD_2,Moving,Missed link,618
+Trackastra,U87,FLD_2,Moving,Wrong cell,1005
+Trackastra,U87,FLD_2,New daughter,Correct,12
+Trackastra,U87,FLD_2,New daughter,Wrongly joined,34
+Trackastra,U87,FLD_4,Entered frame,Correct,65
+Trackastra,U87,FLD_4,Entered frame,Wrongly joined,54
+Trackastra,U87,FLD_4,Moving,Correct,3914
+Trackastra,U87,FLD_4,Moving,False division,128
+Trackastra,U87,FLD_4,Moving,Missed link,310
+Trackastra,U87,FLD_4,Moving,Wrong cell,458
+Trackastra,U87,FLD_4,New daughter,Correct,3
+Trackastra,U87,FLD_4,New daughter,Wrongly joined,7
