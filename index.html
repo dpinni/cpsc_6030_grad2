@@ -76,12 +76,23 @@
           (they never appear as link sources in the model files), plus the 13 ground-truth-only sequences.</p>
       </section>
 
-      <!-- ************* Bar chart ************* -->
-      <section class="panel">
-        <h2>Average Model Performance across Cell lines</h2>
-        <p class="hint">Percentage of events classified correctly across all sequences. Click a bar to show its event breakdown; click a sub-bar to collapse it.</p>
-        <svg id="bar_chart"></svg>
-      </section>
+      <div class="panel-row">
+        <!-- ************* Bar chart ************* -->
+        <section class="panel">
+          <h2>Average Model Performance across Cell lines</h2>
+          <p class="hint">Percentage of events classified correctly across all sequences. Click a bar to show its event breakdown; click a sub-bar to collapse it.</p>
+          <svg id="bar_chart"></svg>
+        </section>
+
+        <!-- ************* Error scatter ************* -->
+        <section class="panel">
+          <h2>How hard was the step, and how wrong was the link?</h2>
+          <p class="hint">One dot = one wrong link (missed links have no chosen cell and are left out).
+            Follows the model, cell line and sequence filters above. Hover a dot for its details.</p>
+          <p id="scatter-counts" class="scatter-counts"></p>
+          <svg id="error_scatter"></svg>
+        </section>
+      </div>
 
       <!-- ************* Heatmap ************* -->
       <section class="panel">

@@ -61,6 +61,20 @@ select {
 .swatch.ramp { width: 72px; background: linear-gradient(90deg, #fdeeee, #b31212); }
 .note { color: var(--muted); font-size: 12px; }
 
+.panel-row { display: flex; flex-wrap: wrap; gap: 20px; }
+.panel-row > .panel { flex: 1 1 520px; min-width: 0; }
+
+#error_scatter { display: block; margin: 4px auto 0; }
+#error_scatter .tick text { font-size: 11px; fill: #3d4145; }
+#error_scatter .domain { stroke: #9b9e9b; }
+#error_scatter .grid line { stroke: #ecece6; }
+#error_scatter .grid .domain { display: none; }
+#error_scatter .axis-label { font-size: 12px; fill: #3d4145; }
+#error_scatter .scatter-legend text { font-size: 12px; fill: #3d4145; }
+#error_scatter .dot:hover { stroke: var(--ink); stroke-width: 1.5; }
+.scatter-counts { margin: 10px 0 0; font-size: 13px; color: #3d4145; }
+.scatter-counts strong { font-weight: 700; }
+
 #matrix { display: block; margin-top: 4px; }
 #bar_chart { display: block; margin: 12px auto 0; }
 #bar_chart .bar-legend text { font-size: 13px; fill: #3d4145; }

@@ -6,6 +6,7 @@
 const DATA_FILES = {
   counts: "data/outcome_counts.csv",      // model, cell_line, sequence, category, outcome, count
   examples: "data/outcome_examples.csv",  // same keys + frame, cell, expected, predicted
+  errors: "data/error_points.csv",        // one row per wrong link: same keys + moved_px, how_wrong_px
 };
 const MAX_EXAMPLES = 25; // must match MAX_EXAMPLES in prep_data.py
 
@@ -19,10 +20,11 @@ const POSSIBLE = {
 };
 
 //read csv
-Promise.all([d3.csv(DATA_FILES.counts, d3.autoType), d3.csv(DATA_FILES.examples, d3.autoType)])
-  .then(([counts, examples]) => {
+Promise.all([DATA_FILES.counts, DATA_FILES.examples, DATA_FILES.errors].map(f => d3.csv(f, d3.autoType)))
+  .then(([counts, examples, errorPoints]) => {
     const data = buildMatrixData(counts, examples);
-    drawMatrix(data);
+    const updateScatter = drawErrorScatter(errorPoints);
+    drawMatrix(data, updateScatter);   // the matrix's filter bar also drives the scatter
     drawBarChart(counts);        // teammate section below
     drawHeatmapPlaceholder();    // teammate section below
   })
@@ -30,7 +32,7 @@ Promise.all([d3.csv(DATA_FILES.counts, d3.autoType), d3.csv(DATA_FILES.examples,
     console.error(err);
     d3.select("#load-error").property("hidden", false)
       .text("Could not load the data files. Start a local server in this folder " +
-            "(python -m http.server 8000) and open http://localhost:8000 instead of the file directly.");
+        "(python -m http.server 8000) and open http://localhost:8000 instead of the file directly.");
   });
 
 /** Reshape the two CSVs into what the matrix code uses. */
@@ -58,7 +60,8 @@ function buildMatrixData(counts, examples) {
 //*************************************************
 // Outcome matrix (Use Case 2): D3 version of the Milestone 2 matplotlib prototype.
 // Draws into <svg id="matrix">; controls, legend, tooltip and example list live in index.html.
-function drawMatrix(DATA) {
+// onFilterChange(state) is called after every render so other views can follow the filter bar.
+function drawMatrix(DATA, onFilterChange = () => { }) {
   // ---------------------------------------------------------------- state
   const DEFAULT_STATE = { model: "All", line: "All", seq: "All", errorsOnly: false, selected: null };
   let state = { ...DEFAULT_STATE };
@@ -186,7 +189,7 @@ function drawMatrix(DATA) {
         return { v: total ? d3.sum(ROWS, r => agg[m][r].Correct) / total : NaN };
       })
       .transition(t).attr("x", cols.length * cw / 2)
-      .textTween(function (d) {
+      .textTween(function(d) {
         const prev = this._v ?? d.v;
         this._v = d.v;
         if (isNaN(d.v)) return () => "no data for this filter";
@@ -201,7 +204,7 @@ function drawMatrix(DATA) {
         enter => enter.append("text").attr("class", "col-label").attr("text-anchor", "middle")
           .attr("transform", d => `translate(${cols.indexOf(d) * cw + cw / 2},${TOP - 28 - (d.includes(" ") ? 6 : 0)})`)
           .style("opacity", 0)
-          .call(txt => txt.each(function (d) {
+          .call(txt => txt.each(function(d) {
             const words = d.split(" ");
             d3.select(this).selectAll("tspan").data(words).join("tspan")
               .attr("x", 0).attr("dy", (w, k) => (k ? "1.15em" : 0)).text(w => w);
@@ -245,7 +248,7 @@ function drawMatrix(DATA) {
         g.select("rect").transition(t).attr("width", cw).attr("height", ch).attr("fill", cellColor);
         g.select(".count").transition(t)
           .attr("x", cw / 2).attr("y", ch / 2 - 3).attr("fill", textColor)
-          .textTween(function (d) {
+          .textTween(function(d) {
             const prev = this._v ?? d.count;
             this._v = d.count;
             if (!d.possible) return () => "—";
@@ -254,7 +257,7 @@ function drawMatrix(DATA) {
           });
         g.select(".pct").transition(t)
           .attr("x", cw / 2).attr("y", ch / 2 + 13).attr("fill", textColor)
-          .textTween(function (d) {
+          .textTween(function(d) {
             const prev = this._v ?? d.share;
             this._v = d.share;
             if (!d.possible) return () => "";
@@ -274,7 +277,7 @@ function drawMatrix(DATA) {
         .attr("x", cols.length * cw + 12).attr("y", (d, i) => TOP + i * ch + ch / 2))
       .transition(t)
       .attr("x", cols.length * cw + 12).attr("y", (d, i) => TOP + i * ch + ch / 2)
-      .textTween(function (d) {
+      .textTween(function(d) {
         const prev = this._v ?? d.v;
         this._v = d.v;
         if (isNaN(d.v)) return () => "–";
@@ -287,6 +290,7 @@ function drawMatrix(DATA) {
       state.selected = null;
     }
     renderExamples(agg);
+    onFilterChange({ model: state.model, line: state.line, seq: state.seq });
   }
 
   // ---------------------------------------------------------------- interactions
@@ -388,7 +392,7 @@ function drawMatrix(DATA) {
   function buildSeqOptions() {
     const seqs = DATA.sequences.filter(([line]) => state.line === "All" || line === state.line);
     const options = [{ value: "All", label: "All sequences" },
-      ...seqs.map(([line, seq]) => ({ value: `${line}|${seq}`, label: `${line} · ${seq}` }))];
+    ...seqs.map(([line, seq]) => ({ value: `${line}|${seq}`, label: `${line} · ${seq}` }))];
     d3.select("#seq-select").selectAll("option")
       .data(options, d => d.value)
       .join("option")
@@ -536,12 +540,12 @@ function drawBarChart(counts) {
       .attr("tabindex", 0)
       .attr("role", "button")
       .attr("aria-label", d => `${d.cellLine}, ${d.model}, ${d.eventType || "overall"}: ${d.percent === null ? "no data" : d.percent.toFixed(1) + "% correct"}. ${d.eventType ? "Collapse" : "Expand"} event details.`)
-      .on("mouseover", function (event, d) {
+      .on("mouseover", function(event, d) {
         d3.select(this).style("stroke", "black").style("stroke-width", 2);
         showBarTooltip(event, d);
       })
       .on("mousemove", moveBarTooltip)
-      .on("mouseout", function () {
+      .on("mouseout", function() {
         d3.select(this).style("stroke", null).style("stroke-width", null);
         tooltip.style("opacity", 0);
       })
@@ -571,7 +575,7 @@ function drawBarChart(counts) {
   // Measure each label so the legend has even gaps and is centered over the plot.
   let legendWidth = 0;
   const legendGap = 20;
-  legend.each(function () {
+  legend.each(function() {
     d3.select(this).attr("transform", `translate(${legendWidth},0)`);
     legendWidth += this.getBBox().width + legendGap;
   });
@@ -587,7 +591,7 @@ function drawBarChart(counts) {
     .attr("fill", (d, i) => `url(#bar-key-${i})`).attr("stroke", "#9b9e9b");
   eventLegend.append("text").attr("x", 18).attr("y", 10).text(d => d);
   let eventLegendWidth = 0;
-  eventLegend.each(function () {
+  eventLegend.each(function() {
     d3.select(this).attr("transform", `translate(${eventLegendWidth},0)`);
     eventLegendWidth += this.getBBox().width + legendGap;
   });
@@ -597,9 +601,104 @@ function drawBarChart(counts) {
 
 
 //*************************************************
-// placeholder svg
+// Error scatter svg
 //*************************************************
-// Teammate: heatmap goes in <svg id="heatmap_placeholder">.
-function drawHeatmapPlaceholder() {
-  // TODO
+// Vis 3: one dot per wrong link. x = how far the cell actually moved,
+// y = distance from the cell the model chose to the correct one. Color = model, shape = situation.
+// Returns update(filter) with filter = { model, line, seq } from the matrix's filter bar.
+function drawErrorScatter(points) {
+  const W = 650, H = 380;
+  const M = { top: 34, right: 16, bottom: 46, left: 58 };
+
+  const COLORS = { LAP: "#78a994", Trackastra: "#d79a80", LineageMapper: "#8e9fbd" };  // same as bar chart
+  const SHAPES = { "Moving": d3.symbolCircle, "New daughter": d3.symbolTriangle, "Entered frame": d3.symbolSquare };
+  const LABELS = { "Moving": "Wrong cell", "New daughter": "New daughter joined", "Entered frame": "Entered cell joined" };
+  const fmtInt = d3.format(",d");
+  const fmtPx = d3.format(".1f");
+
+  const svg = d3.select("#error_scatter")
+    .attr("viewBox", `0 0 ${W} ${H}`)
+    .attr("role", "img")
+    .attr("aria-label", "Scatter of wrong links: how far the cell moved against how far the chosen cell was from the correct one")
+    .style("width", "100%").style("max-width", `${W}px`).style("height", "auto");
+
+  // Fixed axes (from all errors) so dots don't jump when the filter changes.
+  const x = d3.scaleLinear().domain([0, d3.max(points, d => d.moved_px)]).nice().range([M.left, W - M.right]);
+  const y = d3.scaleLinear().domain([0, d3.max(points, d => d.how_wrong_px)]).nice().range([H - M.bottom, M.top]);
+
+  svg.append("g").attr("class", "grid").attr("transform", `translate(0,${H - M.bottom})`)
+    .call(d3.axisBottom(x).tickSize(-(H - M.top - M.bottom)).tickFormat(""));
+  svg.append("g").attr("class", "grid").attr("transform", `translate(${M.left},0)`)
+    .call(d3.axisLeft(y).tickSize(-(W - M.left - M.right)).tickFormat(""));
+  svg.append("g").attr("transform", `translate(0,${H - M.bottom})`).call(d3.axisBottom(x));
+  svg.append("g").attr("transform", `translate(${M.left},0)`).call(d3.axisLeft(y));
+  svg.append("text").attr("class", "axis-label").attr("text-anchor", "middle")
+    .attr("x", (M.left + W - M.right) / 2).attr("y", H - 8)
+    .text("How far the cell actually moved (px per frame) → harder step");
+  svg.append("text").attr("class", "axis-label").attr("text-anchor", "middle")
+    .attr("transform", `translate(16,${(M.top + H - M.bottom) / 2}) rotate(-90)`)
+    .text("Chosen ↔ correct cell (px) → more wrong");
+
+  // shape legend (model colors are shown in the count line above the plot)
+  const legend = svg.append("g").attr("class", "scatter-legend").attr("transform", `translate(${M.left},12)`);
+  let lx = 0;
+  for (const [cat, label] of Object.entries(LABELS)) {
+    const g = legend.append("g").attr("transform", `translate(${lx},0)`);
+    g.append("path").attr("d", d3.symbol(SHAPES[cat], 60)()).attr("transform", "translate(6,0)").attr("fill", "#5b5f63");
+    g.append("text").attr("x", 16).attr("dy", "0.35em").text(label);
+    lx += g.node().getBBox().width + 20;
+  }
+
+  const dotLayer = svg.append("g");
+  const tooltip = d3.select("#tooltip");
+
+  function moveTooltip(e) {
+    const node = tooltip.node();
+    tooltip.style("left", `${Math.min(e.clientX + 14, window.innerWidth - node.offsetWidth - 8)}px`)
+      .style("top", `${Math.min(e.clientY + 14, window.innerHeight - node.offsetHeight - 8)}px`);
+  }
+
+  function showTooltip(e, d) {
+    tooltip.html("");
+    tooltip.append("strong").text(`${d.model} · ${LABELS[d.category]}`);
+    tooltip.append("div").text(`${d.cell_line} · ${d.sequence} · frame ${d.frame}`);
+    tooltip.append("div").text(`Cell ${d.cell}`);
+    tooltip.append("div").text(`Expected: ${d.expected}`);
+    tooltip.append("div").text(`Predicted: ${d.predicted}`);
+    tooltip.append("div").text(`Moved ${fmtPx(d.moved_px)} px · off by ${fmtPx(d.how_wrong_px)} px`);
+    tooltip.style("opacity", 1);
+    moveTooltip(e);
+  }
+
+  function update({ model = "All", line = "All", seq = "All" } = {}) {
+    const shown = points.filter(d =>
+      (model === "All" || d.model === model) &&
+      (line === "All" || d.cell_line === line) &&
+      (seq === "All" || `${d.cell_line}|${d.sequence}` === seq));
+
+    // count line: "LAP 312 · Trackastra 1,045 · LineageMapper 590", names in model color
+    const counts = d3.rollup(shown, v => v.length, d => d.model);
+    const countLine = d3.select("#scatter-counts").html("");
+    const present = MODELS.filter(m => counts.has(m));
+    if (!present.length) countLine.text("No wrong links match the current filters.");
+    present.forEach((m, i) => {
+      if (i) countLine.append("span").text("  ·  ");
+      countLine.append("strong").style("color", COLORS[m]).text(m);
+      countLine.append("span").text(` ${fmtInt(counts.get(m))}`);
+    });
+
+    dotLayer.selectAll("path.dot")
+      .data(shown, d => d.case_id)
+      .join(enter => enter.append("path").attr("class", "dot")
+        .attr("d", d => d3.symbol(SHAPES[d.category], 22)())
+        .attr("transform", d => `translate(${x(d.moved_px)},${y(d.how_wrong_px)})`)
+        .attr("fill", d => COLORS[d.model])
+        .attr("fill-opacity", 0.6)
+        .on("mouseenter", showTooltip)
+        .on("mousemove", moveTooltip)
+        .on("mouseleave", () => tooltip.style("opacity", 0)));
+  }
+
+  update();
+  return update;
 }
