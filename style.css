@@ -24,7 +24,7 @@ h2 { margin: 0 0 4px; font-size: 18px; }
 .hint { margin: 0; color: var(--muted); font-size: 13px; }
 .load-error { margin: 12px 0; padding: 10px 12px; border: 1px solid #e0a3a3; background: #fdeeee; color: #8a1111; border-radius: 6px; }
 
-/* dashboard layout: matrix full width, bar chart + heatmap below */
+/* dashboard layout: matrix full width, bar chart + error scatter below */
 #graphs { display: flex; flex-direction: column; gap: 20px; margin-top: 16px; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
 .sub { margin: 0; color: var(--muted); font-size: 14px; max-width: 900px; }
@@ -72,7 +72,9 @@ select {
 #error_scatter .axis-label { font-size: 12px; fill: #3d4145; }
 #error_scatter .scatter-legend text { font-size: 12px; fill: #3d4145; }
 #error_scatter .dot:hover { stroke: var(--ink); stroke-width: 1.5; }
+.scatter-toggle { margin-top: 8px; font-size: 13px; }
 .scatter-counts { margin: 10px 0 0; font-size: 13px; color: #3d4145; }
+.scatter-counts .hidden-note { color: var(--muted); }
 .scatter-counts strong { font-weight: 700; }
 
 #matrix { display: block; margin-top: 4px; }

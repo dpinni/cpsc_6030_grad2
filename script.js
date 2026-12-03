@@ -11,6 +11,8 @@ const DATA_FILES = {
 const MAX_EXAMPLES = 25; // must match MAX_EXAMPLES in prep_data.py
 
 const MODELS = ["LAP", "Trackastra", "LineageMapper"];
+// One color per model, shared by the bar chart and the error scatter.
+const MODEL_COLORS = { LAP: "#78a994", LineageMapper: "#d79a80", Trackastra: "#8e9fbd" };
 const ROWS = ["Moving", "New daughter", "Entered frame"];
 const ALL_COLS = ["Correct", "Wrong cell", "Missed link", "False division", "Wrongly joined"];
 const POSSIBLE = {
@@ -26,7 +28,6 @@ Promise.all([DATA_FILES.counts, DATA_FILES.examples, DATA_FILES.errors].map(f =>
     const updateScatter = drawErrorScatter(errorPoints);
     drawMatrix(data, updateScatter);   // the matrix's filter bar also drives the scatter
     drawBarChart(counts);        // teammate section below
-    drawHeatmapPlaceholder();    // teammate section below
   })
   .catch(err => {
     console.error(err);
@@ -470,7 +471,7 @@ function drawBarChart(counts) {
   const modelX = d3.scaleBand().domain(models).range([0, x.bandwidth()]).padding(0.05);
   const y = d3.scaleLinear().domain([0, 100])
     .range([barchart_dimensions.height - barchart_dimensions.margin.bottom, barchart_dimensions.margin.top]);
-  const color = d3.scaleOrdinal().domain(models).range(["#78a994", "#d79a80", "#8e9fbd"]);
+  const color = d3.scaleOrdinal().domain(models).range(models.map(m => MODEL_COLORS[m]));
   const eventTypes = ["Moving", "New daughter", "Entered frame"];
   const expanded = new Set();
   const tooltip = d3.select("#tooltip");
@@ -610,7 +611,6 @@ function drawErrorScatter(points) {
   const W = 650, H = 380;
   const M = { top: 34, right: 16, bottom: 46, left: 58 };
 
-  const COLORS = { LAP: "#78a994", Trackastra: "#d79a80", LineageMapper: "#8e9fbd" };  // same as bar chart
   const SHAPES = { "Moving": d3.symbolCircle, "New daughter": d3.symbolTriangle, "Entered frame": d3.symbolSquare };
   const LABELS = { "Moving": "Wrong cell", "New daughter": "New daughter joined", "Entered frame": "Entered cell joined" };
   const fmtInt = d3.format(",d");
@@ -622,22 +622,28 @@ function drawErrorScatter(points) {
     .attr("aria-label", "Scatter of wrong links: how far the cell moved against how far the chosen cell was from the correct one")
     .style("width", "100%").style("max-width", `${W}px`).style("height", "auto");
 
-  // Fixed axes (from all errors) so dots don't jump when the filter changes.
-  const x = d3.scaleLinear().domain([0, d3.max(points, d => d.moved_px)]).nice().range([M.left, W - M.right]);
-  const y = d3.scaleLinear().domain([0, d3.max(points, d => d.how_wrong_px)]).nice().range([H - M.bottom, M.top]);
+  // Axes are fixed for every filter (set from all errors) so dots don't jump when the filter changes.
+  // Two ranges: the full data, or cut at the 99.5th percentile when "Hide outliers" is checked.
+  const CUTOFF = 0.995;
+  const FULL = { x: d3.max(points, d => d.moved_px), y: d3.max(points, d => d.how_wrong_px) };
+  const TRIM = {
+    x: d3.quantile(points, CUTOFF, d => d.moved_px),
+    y: d3.quantile(points, CUTOFF, d => d.how_wrong_px),
+  };
+  const x = d3.scaleLinear().range([M.left, W - M.right]);
+  const y = d3.scaleLinear().range([H - M.bottom, M.top]);
+  const isOutlier = d => d.moved_px > TRIM.x || d.how_wrong_px > TRIM.y;
 
-  svg.append("g").attr("class", "grid").attr("transform", `translate(0,${H - M.bottom})`)
-    .call(d3.axisBottom(x).tickSize(-(H - M.top - M.bottom)).tickFormat(""));
-  svg.append("g").attr("class", "grid").attr("transform", `translate(${M.left},0)`)
-    .call(d3.axisLeft(y).tickSize(-(W - M.left - M.right)).tickFormat(""));
-  svg.append("g").attr("transform", `translate(0,${H - M.bottom})`).call(d3.axisBottom(x));
-  svg.append("g").attr("transform", `translate(${M.left},0)`).call(d3.axisLeft(y));
+  const xGrid = svg.append("g").attr("class", "grid").attr("transform", `translate(0,${H - M.bottom})`);
+  const yGrid = svg.append("g").attr("class", "grid").attr("transform", `translate(${M.left},0)`);
+  const xAxis = svg.append("g").attr("transform", `translate(0,${H - M.bottom})`);
+  const yAxis = svg.append("g").attr("transform", `translate(${M.left},0)`);
   svg.append("text").attr("class", "axis-label").attr("text-anchor", "middle")
     .attr("x", (M.left + W - M.right) / 2).attr("y", H - 8)
-    .text("How far the cell actually moved (px per frame) → harder step");
+    .text("Distance the cell actually moved (px per frame)");
   svg.append("text").attr("class", "axis-label").attr("text-anchor", "middle")
     .attr("transform", `translate(16,${(M.top + H - M.bottom) / 2}) rotate(-90)`)
-    .text("Chosen ↔ correct cell (px) → more wrong");
+    .text("Distance from chosen cell to correct cell (px)");
 
   // shape legend (model colors are shown in the count line above the plot)
   const legend = svg.append("g").attr("class", "scatter-legend").attr("transform", `translate(${M.left},12)`);
@@ -670,11 +676,27 @@ function drawErrorScatter(points) {
     moveTooltip(e);
   }
 
-  function update({ model = "All", line = "All", seq = "All" } = {}) {
-    const shown = points.filter(d =>
+  let filter = { model: "All", line: "All", seq: "All" };
+  const outlierBox = d3.select("#scatter-outliers").on("change", () => update(filter));
+
+  function update(newFilter = filter) {
+    filter = newFilter;
+    const { model, line, seq } = filter;
+    const hideOutliers = outlierBox.property("checked");
+    const matching = points.filter(d =>
       (model === "All" || d.model === model) &&
       (line === "All" || d.cell_line === line) &&
       (seq === "All" || `${d.cell_line}|${d.sequence}` === seq));
+    const shown = hideOutliers ? matching.filter(d => !isOutlier(d)) : matching;
+    const nHidden = matching.length - shown.length;
+
+    const ext = hideOutliers ? TRIM : FULL;
+    x.domain([0, ext.x]).nice();
+    y.domain([0, ext.y]).nice();
+    xGrid.call(d3.axisBottom(x).tickSize(-(H - M.top - M.bottom)).tickFormat(""));
+    yGrid.call(d3.axisLeft(y).tickSize(-(W - M.left - M.right)).tickFormat(""));
+    xAxis.call(d3.axisBottom(x));
+    yAxis.call(d3.axisLeft(y));
 
     // count line: "LAP 312 · Trackastra 1,045 · LineageMapper 590", names in model color
     const counts = d3.rollup(shown, v => v.length, d => d.model);
@@ -683,20 +705,25 @@ function drawErrorScatter(points) {
     if (!present.length) countLine.text("No wrong links match the current filters.");
     present.forEach((m, i) => {
       if (i) countLine.append("span").text("  ·  ");
-      countLine.append("strong").style("color", COLORS[m]).text(m);
+      countLine.append("strong").style("color", MODEL_COLORS[m]).text(m);
       countLine.append("span").text(` ${fmtInt(counts.get(m))}`);
     });
+    if (hideOutliers && nHidden) {
+      countLine.append("span").attr("class", "hidden-note")
+        .text(`  (${fmtInt(nHidden)} outliers beyond the 99.5th percentile hidden)`);
+    }
 
     dotLayer.selectAll("path.dot")
       .data(shown, d => d.case_id)
       .join(enter => enter.append("path").attr("class", "dot")
         .attr("d", d => d3.symbol(SHAPES[d.category], 22)())
         .attr("transform", d => `translate(${x(d.moved_px)},${y(d.how_wrong_px)})`)
-        .attr("fill", d => COLORS[d.model])
+        .attr("fill", d => MODEL_COLORS[d.model])
         .attr("fill-opacity", 0.6)
         .on("mouseenter", showTooltip)
         .on("mousemove", moveTooltip)
-        .on("mouseleave", () => tooltip.style("opacity", 0)));
+        .on("mouseleave", () => tooltip.style("opacity", 0)))
+      .attr("transform", d => `translate(${x(d.moved_px)},${y(d.how_wrong_px)})`);  // rescale with the axes
   }
 
   update();
