@@ -435,13 +435,13 @@ function drawBarChart(counts) {
   const barchart_dimensions = {
     width: 650,
     height: 350,
-    margin: { top: 40, bottom: 50, right: 10, left: 50 },
+    margin: { top: 62, bottom: 50, right: 10, left: 50 },
   };
 
   const svg = d3.select("#bar_chart")
     .attr("viewBox", `0 0 ${barchart_dimensions.width} ${barchart_dimensions.height}`)
-    .attr("role", "img")
-    .attr("aria-label", "Percentage of events correctly classified by model and cell line")
+    .attr("role", "group")
+    .attr("aria-label", "Percentage of events correctly classified by model and cell line. Activate a bar to show or hide event details.")
     .style("width", "100%")
     .style("max-width", `${barchart_dimensions.width}px`)
     .style("height", "auto");
@@ -455,6 +455,10 @@ function drawBarChart(counts) {
   }, d => d.cell_line, d => d.model);
   const bars = accuracy.flatMap(([cellLine, values]) =>
     values.map(([model, percent]) => ({ cellLine, model, percent })));
+  const eventAccuracy = d3.rollup(counts, rows => {
+    const total = d3.sum(rows, d => d.count);
+    return total ? 100 * d3.sum(rows, d => d.outcome === "Correct" ? d.count : 0) / total : null;
+  }, d => d.cell_line, d => d.model, d => d.category);
 
   const x = d3.scaleBand().domain(cellLines)
     .range([barchart_dimensions.margin.left, barchart_dimensions.width - barchart_dimensions.margin.right])
@@ -463,6 +467,44 @@ function drawBarChart(counts) {
   const y = d3.scaleLinear().domain([0, 100])
     .range([barchart_dimensions.height - barchart_dimensions.margin.bottom, barchart_dimensions.margin.top]);
   const color = d3.scaleOrdinal().domain(models).range(["#78a994", "#d79a80", "#8e9fbd"]);
+  const eventTypes = ["Moving", "New daughter", "Entered frame"];
+  const expanded = new Set();
+  const tooltip = d3.select("#tooltip");
+
+  function moveBarTooltip(event) {
+    const node = tooltip.node();
+    const x = Math.max(8, Math.min(event.clientX + 14, window.innerWidth - node.offsetWidth - 8));
+    const y = Math.max(8, Math.min(event.clientY + 14, window.innerHeight - node.offsetHeight - 8));
+    tooltip.style("left", `${x}px`).style("top", `${y}px`);
+  }
+
+  function showBarTooltip(event, d) {
+    tooltip.html("");
+    tooltip.append("strong").text(d.model);
+    tooltip.append("div").text(`Cell line: ${d.cellLine}`);
+    if (d.eventType) tooltip.append("div").text(`Event: ${d.eventType}`);
+    tooltip.append("div").text(d.percent === null ? "No data" : `${d.percent.toFixed(1)}% correct`);
+    tooltip.append("em").text(d.eventType ? "Click to collapse to overview" : "Click to expand event details");
+    tooltip.style("opacity", 1);
+    moveBarTooltip(event);
+  }
+
+  // Patterns retain the model color while distinguishing the event categories.
+  const defs = svg.append("defs");
+  function addPattern(id, background, eventType) {
+    const pattern = defs.append("pattern").attr("id", id)
+      .attr("patternUnits", "userSpaceOnUse").attr("width", 6).attr("height", 6);
+    pattern.append("rect").attr("width", 6).attr("height", 6).attr("fill", background);
+    if (eventType === "New daughter") {
+      pattern.append("circle").attr("cx", 3).attr("cy", 3).attr("r", 1).attr("fill", "#303638");
+    } else if (eventType === "Entered frame") {
+      pattern.append("path").attr("d", "M-1,1 l2,-2 M0,6 l6,-6 M5,7 l2,-2")
+        .attr("stroke", "#303638").attr("stroke-width", 0.8);
+    }
+  }
+  models.forEach((model, i) => eventTypes.forEach((eventType, j) =>
+    addPattern(`bar-pattern-${i}-${j}`, color(model), eventType)));
+  eventTypes.forEach((eventType, i) => addPattern(`bar-key-${i}`, "#f0f0ee", eventType));
 
   svg.append("g")
     .attr("transform", `translate(0,${barchart_dimensions.height - barchart_dimensions.margin.bottom})`)
@@ -471,21 +513,52 @@ function drawBarChart(counts) {
     .attr("transform", `translate(${barchart_dimensions.margin.left},0)`)
     .call(d3.axisLeft(y).ticks(10).tickFormat(d => `${d}%`));
 
-  svg.selectAll(".accuracy-bar")
-    .data(bars)
-    .join("rect")
-    .attr("class", "accuracy-bar")
-    .attr("x", d => x(d.cellLine) + modelX(d.model))
-    .attr("y", d => y(d.percent))
-    .attr("width", modelX.bandwidth())
-    .attr("height", d => y(0) - y(d.percent))
-    .style("fill", d => color(d.model))
-    .on("mouseover", function () {
-      d3.select(this).style("stroke", "black").style("stroke-width", 2);
-    })
-    .on("mouseout", function () {
-      d3.select(this).style("stroke", null).style("stroke-width", null);
+  const barLayer = svg.append("g");
+  function renderBars() {
+    const visibleBars = bars.flatMap(bar => {
+      const key = `${bar.cellLine}|${bar.model}`;
+      if (!expanded.has(key)) return [{ ...bar, key, eventType: null }];
+      return eventTypes.map((eventType, i) => ({
+        ...bar, key, eventType, eventIndex: i,
+        percent: eventAccuracy.get(bar.cellLine)?.get(bar.model)?.get(eventType) ?? null,
+      }));
     });
+    const selection = barLayer.selectAll(".accuracy-bar")
+      .data(visibleBars, d => `${d.key}|${d.eventType || "overall"}`)
+      .join("rect")
+      .attr("class", "accuracy-bar")
+      .attr("x", d => x(d.cellLine) + modelX(d.model) + (d.eventType ? d.eventIndex * modelX.bandwidth() / 3 : 0))
+      .attr("y", d => y(d.percent ?? 0))
+      .attr("width", d => modelX.bandwidth() / (d.eventType ? 3 : 1))
+      .attr("height", d => y(0) - y(d.percent ?? 0))
+      .style("fill", d => d.eventType ? `url(#bar-pattern-${models.indexOf(d.model)}-${d.eventIndex})` : color(d.model))
+      .style("cursor", "pointer")
+      .attr("tabindex", 0)
+      .attr("role", "button")
+      .attr("aria-label", d => `${d.cellLine}, ${d.model}, ${d.eventType || "overall"}: ${d.percent === null ? "no data" : d.percent.toFixed(1) + "% correct"}. ${d.eventType ? "Collapse" : "Expand"} event details.`)
+      .on("mouseover", function (event, d) {
+        d3.select(this).style("stroke", "black").style("stroke-width", 2);
+        showBarTooltip(event, d);
+      })
+      .on("mousemove", moveBarTooltip)
+      .on("mouseout", function () {
+        d3.select(this).style("stroke", null).style("stroke-width", null);
+        tooltip.style("opacity", 0);
+      })
+      .on("click", (event, d) => toggleBar(d))
+      .on("keydown", (event, d) => {
+        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggleBar(d); }
+      });
+  }
+  function toggleBar(d) {
+    tooltip.style("opacity", 0);
+    if (expanded.has(d.key)) expanded.delete(d.key);
+    else expanded.add(d.key);
+    renderBars();
+    eventLegendGroup.attr("aria-hidden", expanded.size ? "false" : "true")
+      .interrupt().transition().duration(250).style("opacity", expanded.size ? 1 : 0);
+  }
+  renderBars();
 
   const legendGroup = svg.append("g").attr("class", "bar-legend-group");
   const legend = legendGroup.selectAll(".bar-legend")
@@ -505,6 +578,21 @@ function drawBarChart(counts) {
   if (models.length) legendWidth -= legendGap;
   const plotCenter = (barchart_dimensions.margin.left + barchart_dimensions.width - barchart_dimensions.margin.right) / 2;
   legendGroup.attr("transform", `translate(${plotCenter - legendWidth / 2},10)`);
+
+  const eventLegendGroup = svg.append("g").attr("class", "bar-legend-group event-legend")
+    .attr("aria-hidden", "true").style("opacity", 0).style("pointer-events", "none");
+  const eventLegend = eventLegendGroup.selectAll(".bar-legend")
+    .data(eventTypes).join("g").attr("class", "bar-legend");
+  eventLegend.append("rect").attr("width", 12).attr("height", 12)
+    .attr("fill", (d, i) => `url(#bar-key-${i})`).attr("stroke", "#9b9e9b");
+  eventLegend.append("text").attr("x", 18).attr("y", 10).text(d => d);
+  let eventLegendWidth = 0;
+  eventLegend.each(function () {
+    d3.select(this).attr("transform", `translate(${eventLegendWidth},0)`);
+    eventLegendWidth += this.getBBox().width + legendGap;
+  });
+  eventLegendWidth -= legendGap;
+  eventLegendGroup.attr("transform", `translate(${plotCenter - eventLegendWidth / 2},30)`);
 }
 
 
