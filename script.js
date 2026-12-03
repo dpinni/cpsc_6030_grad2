@@ -462,7 +462,7 @@ function drawBarChart(counts) {
   const modelX = d3.scaleBand().domain(models).range([0, x.bandwidth()]).padding(0.05);
   const y = d3.scaleLinear().domain([0, 100])
     .range([barchart_dimensions.height - barchart_dimensions.margin.bottom, barchart_dimensions.margin.top]);
-  const color = d3.scaleOrdinal().domain(models).range(d3.schemeCategory10);
+  const color = d3.scaleOrdinal().domain(models).range(["#78a994", "#d79a80", "#8e9fbd"]);
 
   svg.append("g")
     .attr("transform", `translate(0,${barchart_dimensions.height - barchart_dimensions.margin.bottom})`)

@@ -62,6 +62,10 @@ select {
 .note { color: var(--muted); font-size: 12px; }
 
 #matrix { display: block; margin-top: 4px; }
+#bar_chart { display: block; margin: 12px auto 0; }
+#bar_chart .bar-legend text { font-size: 13px; fill: #3d4145; }
+#bar_chart .tick text { font-size: 11px; fill: #3d4145; }
+#bar_chart .domain, #bar_chart .tick line { stroke: #9b9e9b; }
 
 .matrix-hit { fill: transparent; cursor: pointer; }
 .matrix-title { font-size: 16px; font-weight: 700; fill: var(--ink); cursor: pointer; }
