@@ -432,7 +432,79 @@ function drawMatrix(DATA) {
 // model / cell_line / sequence / category / outcome with a numeric `count`,
 // the same numbers as the matrix, so the two views agree.
 function drawBarChart(counts) {
-  // TODO
+  const barchart_dimensions = {
+    width: 650,
+    height: 350,
+    margin: { top: 40, bottom: 50, right: 10, left: 50 },
+  };
+
+  const svg = d3.select("#bar_chart")
+    .attr("viewBox", `0 0 ${barchart_dimensions.width} ${barchart_dimensions.height}`)
+    .attr("role", "img")
+    .attr("aria-label", "Percentage of events correctly classified by model and cell line")
+    .style("width", "100%")
+    .style("max-width", `${barchart_dimensions.width}px`)
+    .style("height", "auto");
+
+  const cellLines = Array.from(new Set(counts.map(d => d.cell_line)));
+  const models = Array.from(new Set(counts.map(d => d.model)));
+  const accuracy = d3.rollups(counts, rows => {
+    const total = d3.sum(rows, d => d.count);
+    const correct = d3.sum(rows, d => d.outcome === "Correct" ? d.count : 0);
+    return total ? 100 * correct / total : 0;
+  }, d => d.cell_line, d => d.model);
+  const bars = accuracy.flatMap(([cellLine, values]) =>
+    values.map(([model, percent]) => ({ cellLine, model, percent })));
+
+  const x = d3.scaleBand().domain(cellLines)
+    .range([barchart_dimensions.margin.left, barchart_dimensions.width - barchart_dimensions.margin.right])
+    .padding(0.2);
+  const modelX = d3.scaleBand().domain(models).range([0, x.bandwidth()]).padding(0.05);
+  const y = d3.scaleLinear().domain([0, 100])
+    .range([barchart_dimensions.height - barchart_dimensions.margin.bottom, barchart_dimensions.margin.top]);
+  const color = d3.scaleOrdinal().domain(models).range(d3.schemeCategory10);
+
+  svg.append("g")
+    .attr("transform", `translate(0,${barchart_dimensions.height - barchart_dimensions.margin.bottom})`)
+    .call(d3.axisBottom(x));
+  svg.append("g")
+    .attr("transform", `translate(${barchart_dimensions.margin.left},0)`)
+    .call(d3.axisLeft(y).ticks(10).tickFormat(d => `${d}%`));
+
+  svg.selectAll(".accuracy-bar")
+    .data(bars)
+    .join("rect")
+    .attr("class", "accuracy-bar")
+    .attr("x", d => x(d.cellLine) + modelX(d.model))
+    .attr("y", d => y(d.percent))
+    .attr("width", modelX.bandwidth())
+    .attr("height", d => y(0) - y(d.percent))
+    .style("fill", d => color(d.model))
+    .on("mouseover", function () {
+      d3.select(this).style("stroke", "black").style("stroke-width", 2);
+    })
+    .on("mouseout", function () {
+      d3.select(this).style("stroke", null).style("stroke-width", null);
+    });
+
+  const legendGroup = svg.append("g").attr("class", "bar-legend-group");
+  const legend = legendGroup.selectAll(".bar-legend")
+    .data(models)
+    .join("g")
+    .attr("class", "bar-legend");
+  legend.append("rect").attr("width", 12).attr("height", 12).style("fill", d => color(d));
+  legend.append("text").attr("x", 18).attr("y", 10).text(d => d);
+
+  // Measure each label so the legend has even gaps and is centered over the plot.
+  let legendWidth = 0;
+  const legendGap = 20;
+  legend.each(function () {
+    d3.select(this).attr("transform", `translate(${legendWidth},0)`);
+    legendWidth += this.getBBox().width + legendGap;
+  });
+  if (models.length) legendWidth -= legendGap;
+  const plotCenter = (barchart_dimensions.margin.left + barchart_dimensions.width - barchart_dimensions.margin.right) / 2;
+  legendGroup.attr("transform", `translate(${plotCenter - legendWidth / 2},10)`);
 }
 
 
