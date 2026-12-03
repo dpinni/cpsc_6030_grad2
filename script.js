@@ -645,15 +645,42 @@ function drawErrorScatter(points) {
     .attr("transform", `translate(16,${(M.top + H - M.bottom) / 2}) rotate(-90)`)
     .text("Distance from chosen cell to correct cell (px)");
 
-  // shape legend (model colors are shown in the count line above the plot)
+  // Shape legend, doubling as the error-type filter: click a label to turn that type off, click again to
+  // turn it back on, so any combination of types can be shown. (Model colors are in the count line above.)
+  const hiddenTypes = new Set();  // categories turned off ("Moving" / "New daughter" / "Entered frame")
   const legend = svg.append("g").attr("class", "scatter-legend").attr("transform", `translate(${M.left},12)`);
   let lx = 0;
   for (const [cat, label] of Object.entries(LABELS)) {
-    const g = legend.append("g").attr("transform", `translate(${lx},0)`);
+    const g = legend.append("g").datum(cat).attr("class", "legend-item")
+      .attr("transform", `translate(${lx},0)`)
+      .attr("tabindex", 0).attr("role", "button")
+      .attr("aria-label", `${label} errors: click to hide or show`)
+      .attr("aria-pressed", "true")
+      .on("click", () => toggleType(cat))
+      .on("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleType(cat); } });
     g.append("path").attr("d", d3.symbol(SHAPES[cat], 60)()).attr("transform", "translate(6,0)").attr("fill", "#5b5f63");
     g.append("text").attr("x", 16).attr("dy", "0.35em").text(label);
-    lx += g.node().getBBox().width + 20;
+    const box = g.node().getBBox();
+    g.insert("rect", ":first-child").attr("class", "legend-hit")   // bigger click target
+      .attr("x", box.x - 4).attr("y", box.y - 4).attr("width", box.width + 8).attr("height", box.height + 8);
+    lx += box.width + 20;
   }
+
+  function toggleType(cat) {
+    if (hiddenTypes.has(cat)) hiddenTypes.delete(cat);
+    else hiddenTypes.add(cat);
+    refreshTypes();
+  }
+
+  function refreshTypes() {
+    legend.selectAll(".legend-item")
+      .classed("dimmed", d => hiddenTypes.has(d))
+      .attr("aria-pressed", d => String(!hiddenTypes.has(d)));
+    update();
+  }
+
+  // The matrix's Reset button also turns every error type back on (namespaced so the matrix's own handler stays).
+  d3.select("#reset").on("click.scatter", () => { hiddenTypes.clear(); refreshTypes(); });
 
   const dotLayer = svg.append("g");
   const tooltip = d3.select("#tooltip");
@@ -676,6 +703,16 @@ function drawErrorScatter(points) {
     moveTooltip(e);
   }
 
+  // Dot size and transparency adapt to how many dots are shown (same steps as error_scatter.ipynb):
+  // thousands of small, faint dots unfiltered; bigger, solid dots once the selection thins out.
+  // size = symbol area in px^2 (toned down from the notebook so the steps are gentler); triangles and
+  // squares get 1.3x the area so they read as big as the circles.
+  function dotStyle(n) {
+    if (n > 3000) return { size: 14, opacity: 0.35 };
+    if (n > 500) return { size: 22, opacity: 0.5 };
+    return { size: 32, opacity: 0.7 };
+  }
+
   let filter = { model: "All", line: "All", seq: "All" };
   const outlierBox = d3.select("#scatter-outliers").on("change", () => update(filter));
 
@@ -686,7 +723,8 @@ function drawErrorScatter(points) {
     const matching = points.filter(d =>
       (model === "All" || d.model === model) &&
       (line === "All" || d.cell_line === line) &&
-      (seq === "All" || `${d.cell_line}|${d.sequence}` === seq));
+      (seq === "All" || `${d.cell_line}|${d.sequence}` === seq) &&
+      !hiddenTypes.has(d.category));
     const shown = hideOutliers ? matching.filter(d => !isOutlier(d)) : matching;
     const nHidden = matching.length - shown.length;
 
@@ -701,7 +739,7 @@ function drawErrorScatter(points) {
     // count line: "LAP 312 · Trackastra 1,045 · LineageMapper 590", names in model color
     const counts = d3.rollup(shown, v => v.length, d => d.model);
     const countLine = d3.select("#scatter-counts").html("");
-    const present = MODELS.filter(m => counts.has(m));
+    const present = Object.keys(MODEL_COLORS).filter(m => counts.has(m));  // bar chart's model order
     if (!present.length) countLine.text("No wrong links match the current filters.");
     present.forEach((m, i) => {
       if (i) countLine.append("span").text("  ·  ");
@@ -713,16 +751,16 @@ function drawErrorScatter(points) {
         .text(`  (${fmtInt(nHidden)} outliers beyond the 99.5th percentile hidden)`);
     }
 
+    const { size, opacity } = dotStyle(shown.length);
     dotLayer.selectAll("path.dot")
       .data(shown, d => d.case_id)
       .join(enter => enter.append("path").attr("class", "dot")
-        .attr("d", d => d3.symbol(SHAPES[d.category], 22)())
-        .attr("transform", d => `translate(${x(d.moved_px)},${y(d.how_wrong_px)})`)
         .attr("fill", d => MODEL_COLORS[d.model])
-        .attr("fill-opacity", 0.6)
         .on("mouseenter", showTooltip)
         .on("mousemove", moveTooltip)
         .on("mouseleave", () => tooltip.style("opacity", 0)))
+      .attr("d", d => d3.symbol(SHAPES[d.category], d.category === "Moving" ? size : size * 1.3)())
+      .attr("fill-opacity", opacity)
       .attr("transform", d => `translate(${x(d.moved_px)},${y(d.how_wrong_px)})`);  // rescale with the axes
   }
 

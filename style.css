@@ -71,6 +71,11 @@ select {
 #error_scatter .grid .domain { display: none; }
 #error_scatter .axis-label { font-size: 12px; fill: #3d4145; }
 #error_scatter .scatter-legend text { font-size: 12px; fill: #3d4145; }
+#error_scatter .legend-item { cursor: pointer; }
+#error_scatter .legend-hit { fill: transparent; }
+#error_scatter .legend-item:hover .legend-hit,
+#error_scatter .legend-item:focus-visible .legend-hit { fill: #eeeeea; }
+#error_scatter .legend-item:focus { outline: none; }
 #error_scatter .dot:hover { stroke: var(--ink); stroke-width: 1.5; }
 .scatter-toggle { margin-top: 8px; font-size: 13px; }
 .scatter-counts { margin: 10px 0 0; font-size: 13px; color: #3d4145; }
