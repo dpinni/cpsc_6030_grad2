@@ -1,16 +1,445 @@
+//*************************************************
+// Shared setup: data files and categories
+//*************************************************
+// Data files are written by prep_data.py. d3.csv needs a local server:
+//   python -m http.server 8000   then open http://localhost:8000
+const DATA_FILES = {
+  counts: "data/outcome_counts.csv",      // model, cell_line, sequence, category, outcome, count
+  examples: "data/outcome_examples.csv",  // same keys + frame, cell, expected, predicted
+};
+const MAX_EXAMPLES = 25; // must match MAX_EXAMPLES in prep_data.py
+
+const MODELS = ["LAP", "Trackastra", "LineageMapper"];
+const ROWS = ["Moving", "New daughter", "Entered frame"];
+const ALL_COLS = ["Correct", "Wrong cell", "Missed link", "False division", "Wrongly joined"];
+const POSSIBLE = {
+  "Moving": ["Correct", "Wrong cell", "Missed link", "False division"],
+  "New daughter": ["Correct", "Wrongly joined"],
+  "Entered frame": ["Correct", "Wrongly joined"],
+};
+
 //read csv
-d3.csv()
+Promise.all([d3.csv(DATA_FILES.counts, d3.autoType), d3.csv(DATA_FILES.examples, d3.autoType)])
+  .then(([counts, examples]) => {
+    const data = buildMatrixData(counts, examples);
+    drawMatrix(data);
+    drawBarChart(counts);        // teammate section below
+    drawHeatmapPlaceholder();    // teammate section below
+  })
+  .catch(err => {
+    console.error(err);
+    d3.select("#load-error").property("hidden", false)
+      .text("Could not load the data files. Start a local server in this folder " +
+            "(python -m http.server 8000) and open http://localhost:8000 instead of the file directly.");
+  });
+
+/** Reshape the two CSVs into what the matrix code uses. */
+function buildMatrixData(counts, examples) {
+  const fldNum = s => +String(s).replace(/\D/g, "");
+  const sequences = d3.groups(counts, d => d.cell_line, d => d.sequence)
+    .flatMap(([line, seqs]) => seqs.map(([seq]) => [line, seq]))
+    .sort((a, b) => d3.ascending(a[0], b[0]) || d3.ascending(fldNum(a[1]), fldNum(b[1])));
+  const exampleMap = {};
+  for (const e of examples) {
+    const key = [e.model, e.cell_line, e.sequence, e.category, e.outcome].join("|");
+    (exampleMap[key] ||= []).push([e.frame, e.cell, e.expected, e.predicted]);
+  }
+  return {
+    counts: counts.map(d => [d.model, d.cell_line, d.sequence, d.category, d.outcome, d.count]),
+    sequences,
+    cellLines: [...new Set(counts.map(d => d.cell_line))].sort(),
+    examples: exampleMap,
+    maxExamples: MAX_EXAMPLES,
+  };
+}
 
 //*************************************************
 // Matrix svg
 //*************************************************
+// Outcome matrix (Use Case 2): D3 version of the Milestone 2 matplotlib prototype.
+// Draws into <svg id="matrix">; controls, legend, tooltip and example list live in index.html.
+function drawMatrix(DATA) {
+  // ---------------------------------------------------------------- state
+  const DEFAULT_STATE = { model: "All", line: "All", seq: "All", errorsOnly: false, selected: null };
+  let state = { ...DEFAULT_STATE };
+
+  // ---------------------------------------------------------------- layout and colors
+  const LABEL_W = 136;   // row labels on the left
+  const TOP = 96;        // title + overall % + column labels
+  const ACC_W = 54;      // row accuracy column
+  const GAP = 34;        // space between matrices
+  const SIZES = { all: { cw: 84, ch: 64 }, single: { cw: 132, ch: 84 } };
+  const DURATION = 650;
+
+  const GREEN = "#d6edcc";
+  const GRAY = "#f0f0ee";
+  const EMPTY = "#fafaf8";
+  const redRamp = d3.interpolateRgb("#fdeeee", "#b31212");
+  const RED_MAX_SHARE = 0.30; // 30%+ of a row = darkest red
+
+  const fmtInt = d3.format(",d");
+  const fmtPct = d3.format(".1%");
+  const fmtPct0 = d3.format(".0%");
+
+  // ---------------------------------------------------------------- data
+  function filteredCounts() {
+    return DATA.counts.filter(([, line, seq]) =>
+      (state.line === "All" || line === state.line) &&
+      (state.seq === "All" || `${line}|${seq}` === state.seq));
+  }
+
+  /** {model: {row: {col: count}}} for the current cell-line / sequence filter. */
+  function aggregate() {
+    const agg = {};
+    for (const m of MODELS) {
+      agg[m] = {};
+      for (const r of ROWS) agg[m][r] = Object.fromEntries(ALL_COLS.map(c => [c, 0]));
+    }
+    for (const [model, , , cat, outcome, n] of filteredCounts()) agg[model][cat][outcome] += n;
+    return agg;
+  }
+
+  function rowTotal(agg, m, r) {
+    return d3.sum(ALL_COLS, c => agg[m][r][c]);
+  }
+
+  function cellColor(d) {
+    if (!d.possible) return GRAY;
+    if (!d.rowTotal) return EMPTY;
+    if (d.col === "Correct") return GREEN;
+    return redRamp(Math.min(1, d.share / RED_MAX_SHARE));
+  }
+
+  function textColor(d) {
+    if (!d.possible || d.col === "Correct" || !d.rowTotal) return "#1d1f21";
+    return Math.min(1, d.share / RED_MAX_SHARE) > 0.55 ? "#ffffff" : "#1d1f21";
+  }
+
+  // ---------------------------------------------------------------- svg skeleton
+  const svg = d3.select("#matrix").attr("role", "img")
+    .attr("aria-label", "Outcome matrices comparing tracking models with ground truth");
+  const rowLabelLayer = svg.append("g").attr("class", "row-labels");
+  const matrixLayer = svg.append("g").attr("class", "matrices");
+  const tooltip = d3.select("#tooltip");
+
+  // ---------------------------------------------------------------- render
+  function render() {
+    const agg = aggregate();
+    const cols = state.errorsOnly ? ALL_COLS.filter(c => c !== "Correct") : ALL_COLS;
+    const visible = state.model === "All" ? MODELS : [state.model];
+    const { cw, ch } = state.model === "All" ? SIZES.all : SIZES.single;
+    const matrixW = cols.length * cw + ACC_W;
+    const width = LABEL_W + visible.length * matrixW + (visible.length - 1) * GAP + 12;
+    const height = TOP + ROWS.length * ch + 16;
+    const t = svg.transition().duration(DURATION).ease(d3.easeCubicInOut);
+
+    // scale to fit the window: never wider than the natural size, shrink on narrow screens
+    svg.attr("viewBox", `0 0 ${width} ${height}`)
+      .style("width", "100%").style("height", "auto").style("max-width", `${width}px`);
+
+    // ----- row labels (shared by all matrices; hover highlights the row everywhere)
+    const n = r => rowTotal(agg, visible[0], r);
+    rowLabelLayer.selectAll("g.row")
+      .data(ROWS, d => d)
+      .join(enter => {
+        const g = enter.append("g").attr("class", "row")
+          .attr("transform", (d, i) => `translate(${LABEL_W - 14},${TOP + i * ch + ch / 2})`);
+        g.append("text").attr("class", "row-label").attr("text-anchor", "end").attr("dy", "-0.2em").text(d => d);
+        g.append("text").attr("class", "row-n").attr("text-anchor", "end").attr("dy", "1.2em");
+        g.on("mouseenter", (e, r) => highlightRow(r)).on("mouseleave", () => highlightRow(null));
+        return g;
+      })
+      .call(g => g.transition(t).attr("transform", (d, i) => `translate(${LABEL_W - 14},${TOP + i * ch + ch / 2})`))
+      .select(".row-n").text(d => `n = ${fmtInt(n(d))}`);
+
+    // ----- one group per visible model
+    const matrices = matrixLayer.selectAll("g.matrix")
+      .data(visible, d => d)
+      .join(
+        enter => {
+          const g = enter.append("g").attr("class", "matrix").style("opacity", 0)
+            .attr("transform", (d, i) => `translate(${LABEL_W + i * (matrixW + GAP)},0)`);
+          g.append("rect").attr("class", "matrix-hit").on("click", (e, m) => selectModel(m));
+          g.append("text").attr("class", "matrix-title").attr("y", 22).attr("text-anchor", "middle")
+            .text(d => d).on("click", (e, m) => selectModel(m));
+          g.append("text").attr("class", "matrix-sub").attr("y", 40).attr("text-anchor", "middle");
+          g.append("g").attr("class", "col-labels");
+          g.append("g").attr("class", "cells");
+          g.append("g").attr("class", "accs");
+          return g;
+        },
+        update => update,
+        exit => exit.transition(t).style("opacity", 0).remove()
+      );
+
+    matrices.transition(t).style("opacity", 1)
+      .attr("transform", (d, i) => `translate(${LABEL_W + i * (matrixW + GAP)},0)`);
+
+    matrices.select(".matrix-hit").transition(t)
+      .attr("x", -6).attr("y", 0).attr("width", matrixW).attr("height", TOP + ROWS.length * ch);
+    matrices.select(".matrix-title").transition(t).attr("x", cols.length * cw / 2);
+
+    // overall % correct (always computed over every column, even in errors-only mode)
+    matrices.select(".matrix-sub")
+      .datum(m => {
+        const total = d3.sum(ROWS, r => rowTotal(agg, m, r));
+        return { v: total ? d3.sum(ROWS, r => agg[m][r].Correct) / total : NaN };
+      })
+      .transition(t).attr("x", cols.length * cw / 2)
+      .textTween(function (d) {
+        const prev = this._v ?? d.v;
+        this._v = d.v;
+        if (isNaN(d.v)) return () => "no data for this filter";
+        const i = d3.interpolateNumber(isNaN(prev) ? d.v : prev, d.v);
+        return tt => `${fmtPct(i(tt))} of decisions correct`;
+      });
+
+    // column labels
+    matrices.select(".col-labels").selectAll("text.col-label")
+      .data(cols, d => d)
+      .join(
+        enter => enter.append("text").attr("class", "col-label").attr("text-anchor", "middle")
+          .attr("transform", d => `translate(${cols.indexOf(d) * cw + cw / 2},${TOP - 28 - (d.includes(" ") ? 6 : 0)})`)
+          .style("opacity", 0)
+          .call(txt => txt.each(function (d) {
+            const words = d.split(" ");
+            d3.select(this).selectAll("tspan").data(words).join("tspan")
+              .attr("x", 0).attr("dy", (w, k) => (k ? "1.15em" : 0)).text(w => w);
+          })),
+        update => update,
+        exit => exit.transition(t).style("opacity", 0).remove()
+      )
+      .transition(t).style("opacity", 1)
+      .attr("transform", (d, i) => `translate(${i * cw + cw / 2},${TOP - 28 - (d.includes(" ") ? 6 : 0)})`);
+
+    // cells
+    matrices.select(".cells").selectAll("g.cell")
+      .data(m => ROWS.flatMap(r => {
+        const tot = rowTotal(agg, m, r);
+        return cols.map(c => ({
+          key: `${r}|${c}`, model: m, row: r, col: c,
+          count: agg[m][r][c], rowTotal: tot,
+          share: tot ? agg[m][r][c] / tot : NaN,
+          possible: POSSIBLE[r].includes(c),
+        }));
+      }), d => d.key)
+      .join(
+        enter => {
+          const g = enter.append("g").attr("class", "cell").style("opacity", 0)
+            .attr("transform", d => `translate(${cols.indexOf(d.col) * cw},${TOP + ROWS.indexOf(d.row) * ch})`);
+          g.append("rect").attr("width", cw).attr("height", ch).attr("rx", 3).attr("fill", cellColor);
+          g.append("text").attr("class", "count").attr("text-anchor", "middle");
+          g.append("text").attr("class", "pct").attr("text-anchor", "middle");
+          g.on("mouseenter", showTooltip).on("mousemove", moveTooltip).on("mouseleave", hideTooltip)
+            .on("click", (e, d) => { e.stopPropagation(); selectCell(d); });
+          return g;
+        },
+        update => update,
+        exit => exit.transition(t).style("opacity", 0).remove()
+      )
+      .classed("clickable", d => d.possible && d.count > 0)
+      .classed("selected", d => isSelected(d))
+      .call(g => {
+        g.transition(t).style("opacity", 1)
+          .attr("transform", d => `translate(${cols.indexOf(d.col) * cw},${TOP + ROWS.indexOf(d.row) * ch})`);
+        g.select("rect").transition(t).attr("width", cw).attr("height", ch).attr("fill", cellColor);
+        g.select(".count").transition(t)
+          .attr("x", cw / 2).attr("y", ch / 2 - 3).attr("fill", textColor)
+          .textTween(function (d) {
+            const prev = this._v ?? d.count;
+            this._v = d.count;
+            if (!d.possible) return () => "—";
+            const i = d3.interpolateNumber(prev, d.count);
+            return tt => fmtInt(Math.round(i(tt)));
+          });
+        g.select(".pct").transition(t)
+          .attr("x", cw / 2).attr("y", ch / 2 + 13).attr("fill", textColor)
+          .textTween(function (d) {
+            const prev = this._v ?? d.share;
+            this._v = d.share;
+            if (!d.possible) return () => "";
+            if (isNaN(d.share)) return () => "–";
+            const i = d3.interpolateNumber(isNaN(prev) ? d.share : prev, d.share);
+            return tt => fmtPct(i(tt));
+          });
+      });
+
+    // row accuracy % to the right of each row
+    matrices.select(".accs").selectAll("text.row-acc")
+      .data(m => ROWS.map(r => {
+        const tot = rowTotal(agg, m, r);
+        return { row: r, v: tot ? agg[m][r].Correct / tot : NaN };
+      }), d => d.row)
+      .join(enter => enter.append("text").attr("class", "row-acc").attr("dy", "0.35em")
+        .attr("x", cols.length * cw + 12).attr("y", (d, i) => TOP + i * ch + ch / 2))
+      .transition(t)
+      .attr("x", cols.length * cw + 12).attr("y", (d, i) => TOP + i * ch + ch / 2)
+      .textTween(function (d) {
+        const prev = this._v ?? d.v;
+        this._v = d.v;
+        if (isNaN(d.v)) return () => "–";
+        const i = d3.interpolateNumber(isNaN(prev) ? d.v : prev, d.v);
+        return tt => fmtPct0(i(tt));
+      });
+
+    // drop a selected cell that is no longer on screen
+    if (state.selected && (!visible.includes(state.selected.model) || !cols.includes(state.selected.col))) {
+      state.selected = null;
+    }
+    renderExamples(agg);
+  }
+
+  // ---------------------------------------------------------------- interactions
+  function selectModel(m) {
+    state.model = state.model === m ? "All" : m;   // clicking the focused model again returns to all
+    d3.select("#model-select").property("value", state.model);
+    render();
+  }
+
+  function isSelected(d) {
+    const s = state.selected;
+    return !!s && s.model === d.model && s.row === d.row && s.col === d.col;
+  }
+
+  function selectCell(d) {
+    if (!d.possible || d.count === 0) return;
+    state.selected = { model: d.model, row: d.row, col: d.col };
+    hideTooltip();
+    matrixLayer.selectAll("g.cell").classed("selected", isSelected);
+    renderExamples(aggregate());
+    document.getElementById("examples").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function highlightRow(r) {
+    matrixLayer.selectAll("g.cell")
+      .classed("dimmed", d => r !== null && d.row !== r)
+      .classed("row-hl", d => r !== null && d.row === r && d.possible);
+    matrixLayer.selectAll("text.row-acc").classed("dimmed", d => r !== null && d.row !== r);
+    rowLabelLayer.selectAll("g.row").classed("dimmed", d => r !== null && d !== r);
+  }
+
+  function showTooltip(e, d) {
+    let html;
+    if (!d.possible) {
+      html = `<strong>${d.model}</strong><br>${d.row} → ${d.col}<br>Not possible for this situation`;
+    } else {
+      html = `<strong>${d.model}</strong><br>Situation: ${d.row}<br>Outcome: ${d.col}<br>` +
+        `Count: ${fmtInt(d.count)} of ${fmtInt(d.rowTotal)}<br>` +
+        `Share of row: ${isNaN(d.share) ? "–" : fmtPct(d.share)}` +
+        (d.count > 0 ? "<br><em>Click to list example cases</em>" : "");
+    }
+    tooltip.html(html).style("opacity", 1);
+    moveTooltip(e);
+  }
+
+  function moveTooltip(e) {
+    const pad = 14;
+    const node = tooltip.node();
+    const x = Math.min(e.clientX + pad, window.innerWidth - node.offsetWidth - 8);
+    const y = Math.min(e.clientY + pad, window.innerHeight - node.offsetHeight - 8);
+    tooltip.style("left", `${x}px`).style("top", `${y}px`);
+  }
+
+  function hideTooltip() { tooltip.style("opacity", 0); }
+
+  // ---------------------------------------------------------------- example list (details on demand)
+  function renderExamples(agg) {
+    const panel = d3.select("#examples");
+    const s = state.selected;
+    if (!s) { panel.property("hidden", true); return; }
+
+    const seqs = DATA.sequences.filter(([line, seq]) =>
+      (state.line === "All" || line === state.line) &&
+      (state.seq === "All" || `${line}|${seq}` === state.seq));
+    const rows = seqs.flatMap(([line, seq]) =>
+      (DATA.examples[[s.model, line, seq, s.row, s.col].join("|")] || [])
+        .map(([frame, cell, expected, predicted]) => ({ line, seq, frame, cell, expected, predicted })));
+    const total = agg[s.model][s.row][s.col];
+
+    panel.property("hidden", false);
+    d3.select("#examples-title").text(`${s.model} · ${s.row} → ${s.col}`);
+    d3.select("#examples-note").text(
+      `${fmtInt(total)} cases match the current filters. Showing ${fmtInt(rows.length)} examples ` +
+      `(up to ${DATA.maxExamples} per sequence, earliest frames first).`);
+
+    d3.select("#examples-body").selectAll("tr")
+      .data(rows)
+      .join("tr")
+      .html(d => `<td>${d.line}</td><td>${d.seq}</td><td>${d.frame}</td><td>${d.cell}</td>` +
+        `<td>${d.expected}</td><td class="${s.col === "Correct" ? "" : "bad"}">${d.predicted}</td>`);
+  }
+
+  // ---------------------------------------------------------------- controls
+  function buildLineButtons() {
+    d3.select("#line-buttons").selectAll("button")
+      .data(["All", ...DATA.cellLines])
+      .join("button")
+      .attr("type", "button")
+      .text(d => d)
+      .attr("aria-pressed", d => String(d === state.line))
+      .on("click", (e, line) => {
+        state.line = line;
+        if (state.seq !== "All" && !state.seq.startsWith(`${line}|`)) state.seq = "All";
+        syncControls();
+        render();
+      });
+  }
+
+  function buildSeqOptions() {
+    const seqs = DATA.sequences.filter(([line]) => state.line === "All" || line === state.line);
+    const options = [{ value: "All", label: "All sequences" },
+      ...seqs.map(([line, seq]) => ({ value: `${line}|${seq}`, label: `${line} · ${seq}` }))];
+    d3.select("#seq-select").selectAll("option")
+      .data(options, d => d.value)
+      .join("option")
+      .attr("value", d => d.value)
+      .text(d => d.label);
+    d3.select("#seq-select").property("value", state.seq);
+  }
+
+  function syncControls() {
+    d3.select("#model-select").property("value", state.model);
+    d3.select("#line-buttons").selectAll("button").attr("aria-pressed", d => String(d === state.line));
+    buildSeqOptions();
+    d3.select("#errors-only").property("checked", state.errorsOnly);
+  }
+
+  d3.select("#model-select").on("change", e => { state.model = e.target.value; render(); });
+  d3.select("#seq-select").on("change", e => {
+    state.seq = e.target.value;
+    if (state.seq !== "All") state.line = state.seq.split("|")[0];  // picking a sequence also sets its cell line
+    syncControls();
+    render();
+  });
+  d3.select("#errors-only").on("change", e => { state.errorsOnly = e.target.checked; render(); });
+  d3.select("#reset").on("click", () => { state = { ...DEFAULT_STATE }; syncControls(); render(); });
+  d3.select("#examples-close").on("click", () => {
+    state.selected = null;
+    matrixLayer.selectAll("g.cell").classed("selected", false);
+    d3.select("#examples").property("hidden", true);
+  });
+
+  buildLineButtons();
+  syncControls();
+  render();
+}
 
 
 //*************************************************
 // barchart svg
 //*************************************************
+// Teammate: draw into <svg id="bar_chart">. `counts` has one row per
+// model / cell_line / sequence / category / outcome with a numeric `count`,
+// the same numbers as the matrix, so the two views agree.
+function drawBarChart(counts) {
+  // TODO
+}
 
 
 //*************************************************
 // placeholder svg
 //*************************************************
+// Teammate: heatmap goes in <svg id="heatmap_placeholder">.
+function drawHeatmapPlaceholder() {
+  // TODO
+}

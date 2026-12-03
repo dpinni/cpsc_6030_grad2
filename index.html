@@ -1,23 +1,93 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
     <meta charset="UTF-8"/>
-    <title>Ceci n'est pas un document HTML</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Tracking Model Dashboard</title>
 
+    <link rel="stylesheet" href="style.css"/>
     <script src="https://d3js.org/d3.v7.min.js"></script>
   </head>
   <body>
 
-    <h1>My first scatterplot in D3</h1>
+    <h1>Choosing a Cell-Tracking Model</h1>
+    <p class="sub">Ground-truth annotations compared with LAP, Trackastra and LineageMapper predictions across 12 sequences.</p>
+    <p id="load-error" class="load-error" hidden></p>
 
     <div id="graphs">
-      <svg id="matrix"></svg>
 
-    <svg id="bar_chart"></svg>
+      <!-- ************* Outcome matrix ************* -->
+      <section class="panel matrix-panel">
+        <h2>How each model handles each situation</h2>
+        <p class="hint">Click a model's name to focus it; click a cell to list example cases.</p>
 
-    <svg id="heatmap_placeholder"></svg>
+        <div class="controls" aria-label="Matrix filters">
+          <label class="field">
+            <span>Model</span>
+            <select id="model-select">
+              <option value="All">All models</option>
+              <option value="LAP">LAP</option>
+              <option value="Trackastra">Trackastra</option>
+              <option value="LineageMapper">LineageMapper</option>
+            </select>
+          </label>
+          <div class="field">
+            <span id="line-label">Cell line</span>
+            <div id="line-buttons" class="segmented" role="group" aria-labelledby="line-label"></div>
+          </div>
+          <label class="field">
+            <span>Sequence</span>
+            <select id="seq-select"></select>
+          </label>
+          <label class="toggle">
+            <input type="checkbox" id="errors-only"/>
+            <span>Errors only</span>
+          </label>
+          <button type="button" id="reset" class="reset">Reset</button>
+        </div>
+
+        <div class="legend" aria-label="Color key">
+          <span class="key"><span class="swatch correct"></span>Correct</span>
+          <span class="key"><span class="swatch ramp"></span>Mistake (darker = larger share of the row, 0% to 30%+)</span>
+          <span class="key"><span class="swatch impossible"></span>Not possible for this situation</span>
+          <span class="key note">Bold % right of each row = share correct</span>
+        </div>
+
+        <svg id="matrix"></svg>
+
+        <div id="examples" class="examples" hidden>
+          <div class="examples-head">
+            <h3 id="examples-title"></h3>
+            <button type="button" id="examples-close" class="close" aria-label="Close example list">×</button>
+          </div>
+          <p id="examples-note" class="note"></p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Cell line</th><th>Sequence</th><th>Frame</th><th>Cell ID</th><th>Expected (ground truth)</th><th>Model predicted</th></tr>
+              </thead>
+              <tbody id="examples-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <p class="note">Excluded: cells about to divide, cells leaving the field of view and stationary cells
+          (they never appear as link sources in the model files), plus the 13 ground-truth-only sequences.</p>
+      </section>
+
+      <!-- ************* Bar chart ************* -->
+      <section class="panel">
+        <svg id="bar_chart"></svg>
+      </section>
+
+      <!-- ************* Heatmap ************* -->
+      <section class="panel">
+        <svg id="heatmap_placeholder"></svg>
+      </section>
     </div>
+
+    <div id="tooltip" class="tooltip" role="status" aria-live="polite"></div>
 
     <script src="script.js"></script>
   </body>
