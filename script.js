@@ -440,7 +440,7 @@ function drawBarChart(counts) {
   const barchart_dimensions = {
     width: 650,
     height: 350,
-    margin: { top: 62, bottom: 50, right: 10, left: 50 },
+    margin: { top: 88, bottom: 50, right: 10, left: 50 },
   };
 
   const svg = d3.select("#bar_chart")
@@ -516,7 +516,7 @@ function drawBarChart(counts) {
     .call(d3.axisBottom(x));
   svg.append("g")
     .attr("transform", `translate(${barchart_dimensions.margin.left},0)`)
-    .call(d3.axisLeft(y).ticks(10).tickFormat(d => `${d}%`));
+    .call(d3.axisLeft(y).tickValues([]));
 
   const barLayer = svg.append("g");
   function renderBars() {
@@ -554,6 +554,24 @@ function drawBarChart(counts) {
       .on("keydown", (event, d) => {
         if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggleBar(d); }
       });
+
+    // Expanded bars are narrow, so rotate their labels to keep each value readable.
+    barLayer.selectAll(".accuracy-label")
+      .data(visibleBars, d => `${d.key}|${d.eventType || "overall"}`)
+      .join("text")
+      .attr("class", "accuracy-label")
+      .attr("transform", d => {
+        const width = modelX.bandwidth() / (d.eventType ? 3 : 1);
+        const center = x(d.cellLine) + modelX(d.model) + (d.eventType ? d.eventIndex * width : 0) + width / 2;
+        return `translate(${center},${y(d.percent ?? 0) - 4})${d.eventType ? " rotate(-90)" : ""}`;
+      })
+      .attr("text-anchor", d => d.eventType ? "start" : "middle")
+      .attr("dominant-baseline", d => d.eventType ? "central" : "auto")
+      .attr("aria-hidden", "true")
+      .style("font-size", d => d.eventType ? "8px" : "9px")
+      .style("fill", "#3d4145")
+      .style("pointer-events", "none")
+      .text(d => d.percent === null ? "–" : `${d.percent.toFixed(1)}%`);
   }
   function toggleBar(d) {
     tooltip.style("opacity", 0);
