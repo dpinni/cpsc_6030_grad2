@@ -60,7 +60,7 @@ function buildMatrixData(counts, examples) {
 // Matrix svg
 //*************************************************
 // Outcome matrix (Use Case 2): D3 version of the Milestone 2 matplotlib prototype.
-// Draws into <svg id="matrix">; controls, legend, tooltip and example list live in index.html.
+// Draws into <svg id="matrix">; controls, tooltip and example list live in index.html.
 // onFilterChange(state) is called after every render so other views can follow the filter bar.
 function drawMatrix(DATA, onFilterChange = () => { }) {
   // ---------------------------------------------------------------- state

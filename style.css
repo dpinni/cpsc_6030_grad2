@@ -53,12 +53,9 @@ select {
 }
 .reset:hover { background: #eeeeea; }
 
-.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: #3d4145; margin-bottom: 8px; }
-.key { display: inline-flex; align-items: center; gap: 6px; }
-.swatch { display: inline-block; width: 16px; height: 16px; border-radius: 3px; border: 1px solid rgba(0,0,0,.08); }
-.swatch.correct { background: var(--correct); }
+.matrix-note { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(0,0,0,.08); }
 .swatch.impossible { background: var(--impossible); }
-.swatch.ramp { width: 72px; background: linear-gradient(90deg, #fdeeee, #b31212); }
 .note { color: var(--muted); font-size: 12px; }
 
 .panel-row { display: flex; flex-wrap: wrap; gap: 20px; }

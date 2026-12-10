@@ -3,7 +3,7 @@
 ## Files
 | File | What it is |
 |---|---|
-| `index.html` | Page layout: matrix panel (controls, legend, `<svg id="matrix">`, example list), then a row with `<svg id="bar_chart">` and the error scatter (`<svg id="error_scatter">`, outlier checkbox, count line). |
+| `index.html` | Page layout: matrix panel (controls, gray-cell note, `<svg id="matrix">`, example list), then a row with `<svg id="bar_chart">` and the error scatter (`<svg id="error_scatter">`, outlier checkbox, count line). |
 | `script.js` | Loads the CSVs with `d3.csv`, then one section per view: matrix, bar chart, error scatter. |
 | `style.css` | Styling for the page and the matrix. |
 | `data/outcome_counts.csv` | One row per model / cell_line / sequence / category / outcome with its `count`. Same numbers as Milestone 2. |
